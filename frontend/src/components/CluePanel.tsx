@@ -6,6 +6,10 @@ interface Props {
   onSend: (payload: Record<string, unknown>) => void;
 }
 
+function formatTime(totalSeconds: number): string {
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
 export function CluePanel({ state, onSend }: Props) {
   const [clueWord, setClueWord] = useState('');
   const [clueNumber, setClueNumber] = useState(1);
@@ -50,7 +54,9 @@ export function CluePanel({ state, onSend }: Props) {
           {state.phase === 'guessing' && (isAiTurn ? 'ШІ-гравець думає…' : 'Гравці відгадують')}
         </span>
         {secondsLeft !== null && (
-          <span className={`timer ${secondsLeft <= 5 ? 'urgent' : ''}`}>⏱ {secondsLeft}с</span>
+          <span className={`timer ${secondsLeft <= 5 ? 'urgent' : ''}`}>
+            ⏱ {formatTime(secondsLeft)}
+          </span>
         )}
       </div>
 

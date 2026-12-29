@@ -18,7 +18,7 @@ TEAMS: tuple[str, str] = (RED, BLUE)
 OTHER_TEAM: dict[str, str] = {RED: BLUE, BLUE: RED}
 TEAM_LABELS: dict[str, str] = {RED: "ЧЕРВОНІ", BLUE: "СИНІ"}
 TEAM_SIZES: dict[str, int] = {RED: 8, BLUE: 7}
-TIMER_OPTIONS: tuple[int, ...] = (0, 5, 10, 15, 30)
+TIMER_OPTIONS: tuple[int, ...] = (0, 60, 180, 300, 600)  # 0 / 1 / 3 / 5 / 10 хв у секундах
 
 
 class Role(str, Enum):
@@ -57,9 +57,9 @@ class HumanClue(BaseModel):
 
 
 class GameConfig(BaseModel):
-    team_size: int = Field(default=3, ge=3, le=8)
+    team_size: int = Field(default=2, ge=2, le=8)
     wins_to_win: int = Field(default=1, ge=1, le=5)
-    timer_seconds: Literal[0, 5, 10, 15, 30] = 0
+    timer_seconds: Literal[0, 60, 180, 300, 600] = 0
 
 
 class Participant(BaseModel):

@@ -35,7 +35,7 @@ export function Lobby({ state, onSend }: Props) {
               value={state.config.team_size}
               onChange={(e) => update({ team_size: Number(e.target.value) })}
             >
-              {[3, 4, 5, 6, 7, 8].map((n) => (
+              {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -63,7 +63,7 @@ export function Lobby({ state, onSend }: Props) {
             >
               {TIMER_OPTIONS.map((n) => (
                 <option key={n} value={n}>
-                  {n === 0 ? 'без таймера' : `${n} сек`}
+                  {n === 0 ? 'без таймера' : `${n / 60} хв`}
                 </option>
               ))}
             </select>

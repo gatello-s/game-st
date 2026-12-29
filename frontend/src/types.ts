@@ -1,7 +1,7 @@
 export type Team = 'red' | 'blue';
 export type Role = 'master' | 'agent';
 export type Phase = 'lobby' | 'clue' | 'guessing' | 'round_end' | 'match_end';
-export type TimerOption = 0 | 5 | 10 | 15 | 30;
+export type TimerOption = 0 | 60 | 180 | 300 | 600;
 
 export interface GameConfig {
   team_size: number;

@@ -11,13 +11,15 @@ from app.engine import (
     fill_ai,
     give_clue,
     guess,
+    join_game,
     next_round,
     pass_turn,
     start_match,
     update_config,
 )
-from app.models import BLUE, RED, Clue, GameConfig, Phase, Role
+from app.models import BLUE, RED, TIMER_OPTIONS, Clue, GameConfig, Phase, Role
 from app.projection import project_state
+from pydantic import ValidationError
 
 
 def _ready_game(team_size: int = 3, wins_to_win: int = 1, timer_seconds: int = 0):
@@ -45,10 +47,33 @@ def test_fill_ai_makes_teams_equal_with_one_master_each():
     fill_ai(state)
     for team in (RED, BLUE):
         members = state.team_participants(team)
-        assert len(members) == 3
+        assert len(members) == 2
         assert len([p for p in members if p.role == Role.master]) == 1
-        assert len([p for p in members if p.role == Role.agent]) == 2
+        assert len([p for p in members if p.role == Role.agent]) == 1
         assert all(p.is_ai for p in members if p.id != state.host_id)
+
+
+def test_two_humans_in_one_team_and_single_agent_guessing():
+    state = create_game("ABC123", "Хост", RED, Role.master)
+    second = join_game(state, "Другий", RED, Role.agent)
+    assert second.role == Role.agent
+
+    with pytest.raises(GameError, match="заповнена"):
+        join_game(state, "Третій", RED, Role.agent)
+
+    fill_ai(state)
+    start_match(state, state.host_id)
+    assert state.config.team_size == 2
+    assert len(state.participants) == 4
+
+    give_clue(state, state.master_of(RED).id, Clue(clue_word="асоціація", number=1))
+    agent = state.current_agent()
+    assert agent is not None and agent.id == second.id
+    red_word = next(
+        c.word for i, c in enumerate(state.board) if c.color == RED and i not in state.revealed
+    )
+    result = guess(state, agent.id, red_word)
+    assert result["color"] == RED
 
 
 def test_only_masters_receive_hidden_colors():
@@ -142,8 +167,17 @@ def test_pass_turn_by_agent_and_master():
     assert state.active_team == RED
 
 
+def test_timer_options_are_minutes():
+    assert TIMER_OPTIONS == (0, 60, 180, 300, 600)
+    with pytest.raises(ValidationError):
+        GameConfig(timer_seconds=5)
+    state = create_game("ABC123", "Хост")
+    update_config(state, state.host_id, GameConfig(timer_seconds=180))
+    assert "таймер 3 хв" in state.events[-1].text
+
+
 def test_timer_timeout_switches_turn():
-    state = _ready_game(timer_seconds=5)
+    state = _ready_game(timer_seconds=60)
     assert state.deadline is not None
     assert apply_timeout(state, state.deadline + 1) is True
     assert state.active_team == BLUE
@@ -169,6 +203,9 @@ def test_best_of_three_and_next_round():
 def test_host_config_changes_and_ai_trim():
     state = create_game("ABC123", "Хост")
     add_ai(state)
-    update_config(state, state.host_id, GameConfig(team_size=4, wins_to_win=2, timer_seconds=10))
+    update_config(state, state.host_id, GameConfig(team_size=4, wins_to_win=2, timer_seconds=300))
     assert state.config.team_size == 4
-    assert state.config.timer_seconds == 10
+    assert state.config.timer_seconds == 300
+    update_config(state, state.host_id, GameConfig(team_size=2))
+    assert state.config.team_size == 2
+    assert all(len(state.team_participants(t)) <= 2 for t in (RED, BLUE))

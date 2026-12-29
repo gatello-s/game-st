@@ -41,16 +41,21 @@ export function BoardGrid({ state, onGuess }: Props) {
             >
               <span className="word">{cell.word}</span>
               {cell.revealed_color && <span className="reveal-tag">{COLOR_LABEL[cell.revealed_color]}</span>}
-              {!cell.revealed_color && state.is_master_view && cell.color && (
-                <span className={`master-dot dot-${cell.color}`} />
-              )}
+              {!cell.revealed_color && state.is_master_view && cell.color &&
+                (cell.color === 'police' ? (
+                  <span className="master-police-icon" role="img" aria-label="Поліцейський">
+                    ⚠
+                  </span>
+                ) : (
+                  <span className={`master-dot dot-${cell.color}`} />
+                ))}
             </button>
           );
         })}
       </div>
       <p className="hint">
         {state.is_master_view
-          ? 'Ви майстер: кольори невідкритих карт бачите лише ви (крапка у куті). Гравці — ні.'
+          ? 'Ви майстер: кольори невідкритих карт бачите лише ви (крапка у куті; поліцейський — заштрихована карта з ⚠). Гравці — ні.'
           : 'Ви гравець: кольори невідкритих карт приховані сервером.'}
       </p>
     </div>

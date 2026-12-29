@@ -46,4 +46,4 @@ export const api = {
   },
 };
 
-export const TIMER_OPTIONS: TimerOption[] = [0, 5, 10, 15, 30];
+export const TIMER_OPTIONS: TimerOption[] = [0, 60, 180, 300, 600];

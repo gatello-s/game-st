@@ -36,7 +36,7 @@ def test_create_join_cookie_auth_and_hidden_colors():
     assert res3.status_code == 200
     res4 = host_client.post(f"/api/rooms/{code}/action", json={"type": "start_match"})
     assert res4.status_code == 200
-    assert res4.json()["state"]["config"]["team_size"] == 3
+    assert res4.json()["state"]["config"]["team_size"] == 2
     assert all("color" in cell for cell in res4.json()["state"]["board"])
 
     # Agent still never receives hidden colours.
@@ -45,7 +45,7 @@ def test_create_join_cookie_auth_and_hidden_colors():
     view = state_res.json()["state"]
     assert view["is_master_view"] is False
     assert all("color" not in cell for cell in view["board"])
-    assert len(view["participants"]) == 6
+    assert len(view["participants"]) == 4
 
 
 def test_unauthenticated_access_is_rejected():
@@ -72,7 +72,7 @@ def test_websocket_cookie_auth_and_live_projection():
         ws.send_json({"type": "fill_ai"})
         msg2 = ws.receive_json()
         assert msg2["type"] == "state"
-        assert len(msg2["state"]["participants"]) == 6
+        assert len(msg2["state"]["participants"]) == 4
 
         ws.send_json({"type": "start_match"})
         msg3 = ws.receive_json()

@@ -130,10 +130,11 @@ def update_config(state: GameState, actor_id: str, config: GameConfig) -> None:
         kept_ai.extend(masters[:1])
         kept_ai.extend(agents[: config.team_size - 1])
     state.participants = humans + kept_ai
+    timer_label = f"{config.timer_seconds // 60} хв" if config.timer_seconds else "вимкнено"
     state.emit(
         "config_updated",
         f"Налаштування: {config.team_size} гравців, до {config.wins_to_win} перемог, "
-        f"таймер {config.timer_seconds or 'вимкнено'}",
+        f"таймер {timer_label}",
         actor=actor_id,
     )
     state.bump()

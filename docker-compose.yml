@@ -1,0 +1,103 @@
+services:
+  # Робоче середовище VS Code / OpenCode (devcontainer підключається сюди)
+  dev:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace:cached
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Домашній каталог vscode (історія bash/OpenCode, конфіги, git, VS Code extensions)
+      # живе в named volume і не зникає при перебілді devcontainer
+      - dev-home:/home/vscode
+    command: sleep infinity
+    environment:
+      VITE_BACKEND_TARGET: http://game-server:8000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - game-server
+      - redis
+      - postgres
+    networks: [game-net]
+
+  # Ігровий сервер: FastAPI + WebSocket + AI-актор
+  game-server:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STORE_BACKEND: ${STORE_BACKEND:-memory}
+      HISTORY_BACKEND: ${HISTORY_BACKEND:-none}
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_DSN: postgresql://sharp:sharp@postgres:5432/sharp
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+    volumes:
+      - ./backend/app:/app/app:cached
+    command: >
+      python -m debugpy --listen 0.0.0.0:5678
+      -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    expose:
+      - "5678" # debugpy доступний усередині compose-мережі (dev → game-server:5678)
+    depends_on:
+      - redis
+      - postgres
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [game-net]
+
+  redis:
+    image: redis:7-alpine
+    networks: [game-net]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sharp
+      POSTGRES_PASSWORD: sharp
+      POSTGRES_DB: sharp
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [game-net]
+
+  # Публічний доступ: Caddy віддає React-збірку й проксіє /api, /ws
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - game-server
+    networks: [game-net]
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - caddy
+    networks: [game-net]
+
+networks:
+  game-net:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  dev-home:

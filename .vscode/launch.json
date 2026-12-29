@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach FastAPI (debugpy :5678)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": { "host": "game-server", "port": 5678 },
+      "pathMappings": [
+        { "localRoot": "/workspace/backend", "remoteRoot": "/app" }
+      ],
+      "justMyCode": true
+    },
+    {
+      "name": "Attach React (host Chrome CDP :9222)",
+      "type": "chrome",
+      "request": "attach",
+      "host": "host.docker.internal",
+      "port": 9222,
+      "url": "http://localhost:5173/*",
+      "webRoot": "${workspaceFolder}/frontend",
+      "sourceMaps": true
+    },
+    {
+      "name": "Pytest: поточний файл",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
